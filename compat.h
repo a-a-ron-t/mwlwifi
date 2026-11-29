@@ -37,6 +37,13 @@ static inline void mwl_hrtimer_setup(struct hrtimer *timer,
 #ifndef kzalloc_obj
 #define kzalloc_obj(P)	kzalloc(sizeof(P), GFP_KERNEL)
 #endif
+#ifndef kzalloc_objs
+#define kzalloc_objs(P, S)	kcalloc(sizeof(P), (S), GFP_KERNEL)
+#endif
+
+#ifndef devm_kzalloc_objs
+#define devm_kzalloc_objs(D, P, S)	devm_kcalloc(D, sizeof(P), (S), GFP_KERNEL)
+#endif
 
 /* 7.1 moved action_code out of the per-action structs of ieee80211_mgmt.
  * mac80211 backports don't change LINUX_VERSION_CODE, so also look for a
