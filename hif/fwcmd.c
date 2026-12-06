@@ -1868,8 +1868,11 @@ int mwl_fwcmd_set_new_stn_add(struct ieee80211_hw *hw, struct ieee80211_vif *vif
 			}
 		}
 		pcmd->peer_info.ht_cap_info = cpu_to_le16(mwl_fwcmd_peer_ht_cap(sta));
-		pcmd->peer_info.mac_ht_param_info = (sta->deflink.ht_cap.ampdu_factor & 3) |
-						    ((sta->deflink.ht_cap.ampdu_density & 7) << 2);
+		pcmd->peer_info.mac_ht_param_info =
+			FIELD_PREP(IEEE80211_HT_AMPDU_PARM_FACTOR,
+				   sta->deflink.ht_cap.ampdu_factor) |
+			FIELD_PREP(IEEE80211_HT_AMPDU_PARM_DENSITY,
+				   sta->deflink.ht_cap.ampdu_density);
 	}
 
 	if (sta->deflink.vht_cap.vht_supported) {
@@ -1949,8 +1952,11 @@ int mwl_fwcmd_set_new_stn_add_sc4(struct ieee80211_hw *hw,
 			}
 		}
 		pcmd->peer_info.ht_cap_info = cpu_to_le16(mwl_fwcmd_peer_ht_cap(sta));
-		pcmd->peer_info.mac_ht_param_info = (sta->deflink.ht_cap.ampdu_factor & 3) |
-						    ((sta->deflink.ht_cap.ampdu_density & 7) << 2);
+		pcmd->peer_info.mac_ht_param_info =
+			FIELD_PREP(IEEE80211_HT_AMPDU_PARM_FACTOR,
+				   sta->deflink.ht_cap.ampdu_factor) |
+			FIELD_PREP(IEEE80211_HT_AMPDU_PARM_DENSITY,
+				   sta->deflink.ht_cap.ampdu_density);
 	}
 
 	if (sta->deflink.vht_cap.vht_supported) {

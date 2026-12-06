@@ -84,6 +84,10 @@
 #define MWL_TX_RATE_BF_MASK           BIT(23)
 #define MWL_TX_RATE_ANTSELECT_MASK    GENMASK(31, 24)
 
+/* 11ac rate id: MCS in bits 3:0, NSS - 1 in bits 6:4 */
+#define MWL_TX_RATE_VHT_MCS_MASK      GENMASK(3, 0)
+#define MWL_TX_RATE_VHT_NSS_MASK      GENMASK(6, 4)
+
 #define ACNT_BA_SIZE                  1000
 
 /* Q stats */

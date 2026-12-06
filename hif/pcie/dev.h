@@ -239,17 +239,17 @@ struct pcie_dma_data {
 #define MACREG_REG_ACNTTAIL                0x00000CF4
 
 /* Buff removed from Tx Send Ring */
-#define MACREG_A2HRIC_TX_DESC_TAIL_RDY     (1<<9)
+#define MACREG_A2HRIC_TX_DESC_TAIL_RDY     BIT(9)
 /* Buff added to Tx Done Ring */
-#define MACREG_A2HRIC_TX_DONE_HEAD_RDY     (1<<10)
+#define MACREG_A2HRIC_TX_DONE_HEAD_RDY     BIT(10)
 /* Records added to Accounting Ring */
-#define MACREG_A2HRIC_ACNT_HEAD_RDY        (1<<12)
+#define MACREG_A2HRIC_ACNT_HEAD_RDY        BIT(12)
 /* Buff removed from Rx Desc Ring */
-#define MACREG_A2HRIC_RX_DESC_TAIL_RDY     (1<<17)
+#define MACREG_A2HRIC_RX_DESC_TAIL_RDY     BIT(17)
 /* Buff added to Rx Done Ring */
-#define MACREG_A2HRIC_RX_DONE_HEAD_RDY     (1<<18)
-#define MACREG_A2HRIC_NEWDP_DFS            (1<<19)
-#define MACREG_A2HRIC_NEWDP_CHANNEL_SWITCH (1<<20)
+#define MACREG_A2HRIC_RX_DONE_HEAD_RDY     BIT(18)
+#define MACREG_A2HRIC_NEWDP_DFS            BIT(19)
+#define MACREG_A2HRIC_NEWDP_CHANNEL_SWITCH BIT(20)
 
 #define ISR_SRC_BITS_NDP     ((MACREG_A2HRIC_ACNT_HEAD_RDY) | \
 			      (MACREG_A2HRIC_RX_DONE_HEAD_RDY) | \

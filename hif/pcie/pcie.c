@@ -1037,8 +1037,8 @@ static void pcie_tx_account(struct mwl_priv *priv,
 	/* Rate table index is valid */
 	if (index != 0xff) {
 		if (type == MU_MIMO) {
-			rate_ac = mcs & 0xf;
-			nss = mcs >> 4;
+			rate_ac = FIELD_GET(MWL_TX_RATE_VHT_MCS_MASK, mcs);
+			nss = FIELD_GET(MWL_TX_RATE_VHT_NSS_MASK, mcs);
 			if (nss < (QS_NUM_SUPPORTED_11AC_NSS - 1) &&
 			    rate_ac < QS_NUM_SUPPORTED_11AC_MCS) {
 				tx_hist_data =
@@ -1062,8 +1062,8 @@ static void pcie_tx_account(struct mwl_priv *priv,
 		}
 	} else {
 		if (type == MU_MIMO) {
-			rate_ac = mcs & 0xf;
-			nss = mcs >> 4;
+			rate_ac = FIELD_GET(MWL_TX_RATE_VHT_MCS_MASK, mcs);
+			nss = FIELD_GET(MWL_TX_RATE_VHT_NSS_MASK, mcs);
 			if (nss < (QS_NUM_SUPPORTED_11AC_NSS - 1) &&
 			    rate_ac < QS_NUM_SUPPORTED_11AC_MCS) {
 				tx_hist_data =
@@ -1232,8 +1232,8 @@ static void pcie_tx_per(struct mwl_priv *priv, struct mwl_sta *sta_info,
 	/* Rate table index is valid */
 	if (index != 0xff) {
 		if (type == MU_MIMO) {
-			rate_ac = mcs & 0xf;
-			nss = mcs >> 4;
+			rate_ac = FIELD_GET(MWL_TX_RATE_VHT_MCS_MASK, mcs);
+			nss = FIELD_GET(MWL_TX_RATE_VHT_NSS_MASK, mcs);
 			if (nss < (QS_NUM_SUPPORTED_11AC_NSS - 1) &&
 			    rate_ac < QS_NUM_SUPPORTED_11AC_MCS) {
 				tx_hist_data =
@@ -1254,8 +1254,8 @@ static void pcie_tx_per(struct mwl_priv *priv, struct mwl_sta *sta_info,
 		}
 	} else {
 		if (type == MU_MIMO) {
-			rate_ac = mcs & 0xf;
-			nss = mcs >> 4;
+			rate_ac = FIELD_GET(MWL_TX_RATE_VHT_MCS_MASK, mcs);
+			nss = FIELD_GET(MWL_TX_RATE_VHT_NSS_MASK, mcs);
 			if (nss < (QS_NUM_SUPPORTED_11AC_NSS - 1) &&
 			    rate_ac < QS_NUM_SUPPORTED_11AC_MCS) {
 				tx_hist_data =

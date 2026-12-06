@@ -213,11 +213,11 @@ static void dump_tx_hist_su(struct seq_file *s, bool su, bool *printed,
 					   title_str, cnt, per0, per1, per2, per3,
 					   per4);
 			} else {
-				nss = (mcs >> 4);
+				nss = FIELD_GET(MWL_TX_RATE_VHT_NSS_MASK, mcs);
 				scnprintf(title_str, sizeof(title_str),
-					  "%5s_%3s_%1dSS_MCS%2d :",
+					  "%5s_%3s_%1dSS_MCS%2lu :",
 					  bw_str[bw], sgi_str[sgi], (nss + 1),
-					  (mcs & 0xf));
+					  FIELD_GET(MWL_TX_RATE_VHT_MCS_MASK, mcs));
 				seq_printf(s, "%s %10u, %9d, %9d, %9d, %9d, %9d\n",
 					   title_str, cnt, per0, per1, per2, per3,
 					   per4);
@@ -814,8 +814,8 @@ static int mwl_debugfs_ratetable_show(struct seq_file *s, void *data)
 		ant = FIELD_GET(MWL_TX_RATE_ANTSELECT_MASK, rate_info);
 
 		if (fmt == TX_RATE_FORMAT_11AC) {
-			rate = mcs & 0xf; /* 11ac, mcs[3:0]: rate      */
-			nss = mcs >> 4;   /* 11ac, mcs[6:4] = nss code */
+			rate = FIELD_GET(MWL_TX_RATE_VHT_MCS_MASK, mcs);
+			nss = FIELD_GET(MWL_TX_RATE_VHT_NSS_MASK, mcs);
 			nss++;  /* ddd 1 to correct Nss representation */
 		} else {
 			rate = mcs;
