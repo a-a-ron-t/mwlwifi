@@ -151,6 +151,7 @@ struct pcie_tx_desc {
 	__le32 flags;
 	__le32 status;
 } __packed;
+static_assert(sizeof(struct pcie_tx_desc) == 64);
 
 struct pcie_tx_hndl {
 	struct sk_buff *psk_buff;
@@ -195,6 +196,7 @@ struct pcie_rx_desc {
 	u8 rx_control;               /* the control element of the desc    */
 	__le32 reserved1[3];
 } __packed;
+static_assert(sizeof(struct pcie_rx_desc) == 44);
 
 struct pcie_rx_hndl {
 	struct page *page;           /* page_pool page holding the buffer  */
@@ -224,6 +226,7 @@ struct pcie_dma_data {
 	struct ieee80211_hdr wh;
 	char data[];
 } __packed __aligned(2);
+static_assert(sizeof(struct pcie_dma_data) == 32);
 
 /* New Data Path */
 #define MACREG_REG_SCRATCH3                0x00000C44
@@ -268,6 +271,9 @@ struct pcie_dma_data {
 #define MAX_TX_RING_DONE_SIZE  MAX_NUM_TX_DESC
 #define MAX_RX_RING_SEND_SIZE  MAX_NUM_RX_DESC
 #define MAX_RX_RING_DONE_SIZE  MAX_NUM_RX_DESC
+/* The NDP ring indices wrap with a mask. */
+static_assert((MAX_NUM_TX_DESC & (MAX_NUM_TX_DESC - 1)) == 0);
+static_assert((MAX_NUM_RX_DESC & (MAX_NUM_RX_DESC - 1)) == 0);
 #define DEFAULT_ACNT_RING_SIZE 0x10000
 /* The RX descriptors don't tell the firmware the buffer size, so this has
  * to cover the largest frame it writes. The vendor driver uses 2700 but
@@ -350,6 +356,7 @@ struct tx_info { /* Tx INFO used by MAC HW */
 	__le32 rate_info;
 	__le32 reserved1[14];
 } __packed;
+static_assert(sizeof(struct tx_info) == 100);
 
 struct pcie_tx_desc_ndp {
 	union { /* Union for Tx DA/SA or Mgmt Overrides */
@@ -370,10 +377,12 @@ struct pcie_tx_desc_ndp {
 	__le32 tcp_dst_src;
 	__le32 tcp_sn;
 } __packed;
+static_assert(sizeof(struct pcie_tx_desc_ndp) == 32);
 
 struct tx_ring_done {
 	__le32 user;
 } __packed;
+static_assert(sizeof(struct tx_ring_done) == 4);
 
 #define RXRING_CTRL_CASE_MASK   GENMASK(4, 0)   /* What is in the buffer(RXRING_CASE_*) */
 #define RXRING_CTRL_STA_MASK    GENMASK(13, 5)  /* STA information (or Mcast group) */
@@ -478,17 +487,20 @@ struct rx_info { /* HW Rx buffer */
 	__le32 reserved4[2];
 	__le32 hdr[]; /* Len from HW includes rx_info w/ hdr */
 } __packed;
+static_assert(sizeof(struct rx_info) == 96);
 
 struct pcie_rx_desc_ndp { /* ToNIC Rx Empty Buffer Ring Entry */
 	__le32 data; /* PCIe Payload Pointer               */
 	__le32 user; /* Value returned to Host when done   */
 } __packed;
+static_assert(sizeof(struct pcie_rx_desc_ndp) == 8);
 
 struct rx_ring_done { /* FromNIC Rx Done Ring Entry */
 	__le32 user; /* Value returned to Host when done   */
 	__le32 tsf;  /* Rx Radio Timestamp from MAC        */
 	__le32 ctrl; /* Bit fields (RXRING_CTRL_*)         */
 } __packed;
+static_assert(sizeof(struct rx_ring_done) == 12);
 
 struct pcie_desc_data_ndp {
 	dma_addr_t pphys_tx_ring;         /* ptr to first TX desc (phys.)    */
@@ -587,6 +599,7 @@ struct pcie_data_buf {
 	/* Reserved */
 	__le32 reserved;
 } __packed;
+static_assert(sizeof(struct pcie_data_buf) == 20);
 
 struct pcie_pfu_dma_data {
 	struct pcie_tx_desc tx_desc;
