@@ -1855,7 +1855,7 @@ int mwl_fwcmd_set_beacon(struct ieee80211_hw *hw,
 
 	if (mwl_fwcmd_set_wsc_ie(hw, b_inf->ie_wsc_len, b_inf->ie_wsc_ptr))
 		goto err;
-	mwl_vif->wsc_ie_len = min_t(u8, b_inf->ie_wsc_len,
+	mwl_vif->wsc_ie_len = min_t(size_t, b_inf->ie_wsc_len,
 				    sizeof(mwl_vif->wsc_ie));
 	memcpy(mwl_vif->wsc_ie, b_inf->ie_wsc_ptr, mwl_vif->wsc_ie_len);
 
