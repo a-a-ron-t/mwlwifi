@@ -17,6 +17,7 @@
  * functions.
  */
 
+#include <linux/crc32.h>
 #include <linux/etherdevice.h>
 #include <linux/hex.h>
 #include <linux/unaligned.h>
@@ -269,6 +270,7 @@ static void mwl_fwcmd_parse_beacon(struct mwl_priv *priv,
 				   struct mwl_vif *vif, void *beacon, int len)
 {
 	struct ieee80211_mgmt *mgmt = beacon;
+	const u8 *fixed = beacon;
 	struct beacon_info *beacon_info;
 	int baselen;
 	u8 *pos;
@@ -285,6 +287,11 @@ static void mwl_fwcmd_parse_beacon(struct mwl_priv *priv,
 	beacon_info->ie_vht_ptr = &beacon_info->ie_list_vht[0];
 
 	beacon_info->cap_info = le16_to_cpu(mgmt->u.beacon.capab_info);
+	/* crc32_le() took a u8 pointer before 6.14 */
+	beacon_info->crc = crc32_le(~0, fixed + offsetof(struct ieee80211_mgmt,
+							 u.beacon.beacon_int),
+				    sizeof(mgmt->u.beacon.beacon_int) +
+				    sizeof(mgmt->u.beacon.capab_info));
 
 	pos = mgmt->u.beacon.variable;
 	left = len - baselen;
@@ -436,6 +443,14 @@ static void mwl_fwcmd_parse_beacon(struct mwl_priv *priv,
 						       elen + 2);
 			break;
 		}
+
+		/* What the firmware builds itself or gets by its own command
+		 * doesn't need the BSS to be set up again when it changes.
+		 */
+		if (!mwl_fwcmd_ie_is_fw_generated(id) &&
+		    pos - 2 != beacon_info->ie_wsc_ptr)
+			beacon_info->crc = crc32_le(beacon_info->crc, pos - 2,
+						    elen + 2);
 
 		left -= elen;
 		pos += elen;
@@ -1739,6 +1754,28 @@ int mwl_fwcmd_bss_start(struct ieee80211_hw *hw,
 	return 0;
 }
 
+/* Give the firmware the WSC element of the parsed beacon; with @if_changed
+ * only when it differs from the one it has.
+ */
+static int mwl_fwcmd_update_wsc(struct ieee80211_hw *hw,
+				struct mwl_vif *mwl_vif, bool if_changed)
+{
+	struct beacon_info *b_inf = &mwl_vif->beacon_info;
+	u8 len = min_t(size_t, b_inf->ie_wsc_len, sizeof(mwl_vif->wsc_ie));
+
+	if (if_changed && len == mwl_vif->wsc_ie_len &&
+	    (!len || !memcmp(b_inf->ie_wsc_ptr, mwl_vif->wsc_ie, len)))
+		return 0;
+
+	if (mwl_fwcmd_set_wsc_ie(hw, b_inf->ie_wsc_len, b_inf->ie_wsc_ptr))
+		return -EIO;
+
+	memcpy(mwl_vif->wsc_ie, b_inf->ie_wsc_ptr, len);
+	mwl_vif->wsc_ie_len = len;
+
+	return 0;
+}
+
 /* Push the parsed beacon contents to the firmware. */
 static int mwl_fwcmd_apply_beacon(struct ieee80211_hw *hw,
 				  struct ieee80211_vif *vif)
@@ -1750,11 +1787,8 @@ static int mwl_fwcmd_apply_beacon(struct ieee80211_hw *hw,
 	if (mwl_fwcmd_set_ies(priv, mwl_vif))
 		return -EIO;
 
-	if (mwl_fwcmd_set_wsc_ie(hw, b_inf->ie_wsc_len, b_inf->ie_wsc_ptr))
+	if (mwl_fwcmd_update_wsc(hw, mwl_vif, false))
 		return -EIO;
-	mwl_vif->wsc_ie_len = min_t(size_t, b_inf->ie_wsc_len,
-				    sizeof(mwl_vif->wsc_ie));
-	memcpy(mwl_vif->wsc_ie, b_inf->ie_wsc_ptr, mwl_vif->wsc_ie_len);
 
 	if (mwl_fwcmd_set_ap_beacon(priv, mwl_vif, &vif->bss_conf))
 		return -EIO;
@@ -1773,17 +1807,10 @@ static int mwl_fwcmd_apply_beacon(struct ieee80211_hw *hw,
 	return 0;
 }
 
-int mwl_fwcmd_set_beacon(struct ieee80211_hw *hw,
-			 struct ieee80211_vif *vif, u8 *beacon, int len)
+static int mwl_fwcmd_store_beacon(struct mwl_priv *priv,
+				  struct mwl_vif *mwl_vif, u8 *beacon, int len)
 {
-	struct mwl_priv *priv = hw->priv;
-	struct mwl_vif *mwl_vif;
-	struct beacon_info *b_inf;
 	u8 *data, *old;
-	int rc;
-
-	mwl_vif = mwl_dev_get_vif(vif);
-	b_inf = &mwl_vif->beacon_info;
 
 	/* beacon_info points into the template, and debugfs reads it after
 	 * the caller has freed the skb, so keep a copy for the vif.
@@ -1799,8 +1826,54 @@ int mwl_fwcmd_set_beacon(struct ieee80211_hw *hw,
 	}
 	kfree(old);
 
+	return 0;
+}
+
+int mwl_fwcmd_set_beacon(struct ieee80211_hw *hw,
+			 struct ieee80211_vif *vif, u8 *beacon, int len)
+{
+	struct mwl_vif *mwl_vif = mwl_dev_get_vif(vif);
+	struct beacon_info *b_inf = &mwl_vif->beacon_info;
+	int rc;
+
+	rc = mwl_fwcmd_store_beacon(hw->priv, mwl_vif, beacon, len);
+	if (rc)
+		return rc;
+
 	rc = b_inf->valid ? mwl_fwcmd_apply_beacon(hw, vif) : -EIO;
 	b_inf->valid = false;
+	if (!rc)
+		mwl_vif->beacon_crc = b_inf->crc;
+
+	return rc;
+}
+
+/* The firmware builds the beacon itself from what mwl_fwcmd_set_beacon()
+ * gave it, and takes new elements only with the BSS start command. hostapd
+ * changes some while the BSS runs (vendor elements, BSS load, HT operation
+ * protection, WSC): send WSC on its own, and the rest again when it changed.
+ */
+int mwl_fwcmd_update_beacon(struct ieee80211_hw *hw,
+			    struct ieee80211_vif *vif, u8 *beacon, int len)
+{
+	struct mwl_vif *mwl_vif = mwl_dev_get_vif(vif);
+	struct beacon_info *b_inf = &mwl_vif->beacon_info;
+	int rc;
+
+	rc = mwl_fwcmd_store_beacon(hw->priv, mwl_vif, beacon, len);
+	if (rc)
+		return rc;
+
+	if (!b_inf->valid)
+		return -EIO;
+	b_inf->valid = false;
+
+	if (b_inf->crc == mwl_vif->beacon_crc)
+		return mwl_fwcmd_update_wsc(hw, mwl_vif, true);
+
+	rc = mwl_fwcmd_apply_beacon(hw, vif);
+	if (!rc)
+		mwl_vif->beacon_crc = b_inf->crc;
 
 	return rc;
 }
