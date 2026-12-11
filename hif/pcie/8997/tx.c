@@ -768,8 +768,8 @@ void pcie_8997_tx_xmit(struct ieee80211_hw *hw,
 			if (rc)
 				mwl_fwcmd_remove_stream(hw, stream);
 			else if (priv->debug_ampdu)
-				wiphy_debug(hw->wiphy, "Mac80211 start BA %pM\n",
-					    stream->sta->addr);
+				wiphy_dbg(hw->wiphy, "Mac80211 start BA %pM\n",
+					  stream->sta->addr);
 			stream->jiffies = jiffies;
 			stream->start_time = stream->jiffies;
 			stream->desc_num = index;

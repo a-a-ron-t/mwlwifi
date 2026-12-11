@@ -797,8 +797,8 @@ int mwl_fwcmd_get_hw_specs(struct ieee80211_hw *hw,
 		}
 
 		msleep(1000);
-		wiphy_debug(hw->wiphy,
-			    "repeat command = %p\n", pcmd);
+		wiphy_dbg(hw->wiphy,
+			  "repeat command = %p\n", pcmd);
 	}
 
 	/* Copy the result out: the command buffer is reused by the next
@@ -3175,7 +3175,7 @@ int mwl_fwcmd_set_slot_time_mwl8997(struct ieee80211_hw *hw, bool short_slot)
 	struct hostcmd_cmd_802_11_slot_time_mwl8997 *pcmd;
 
 	wiphy_dbg(priv->hw->wiphy, "%s(): short_slot_time=%d\n",
-		    __func__, short_slot);
+		  __func__, short_slot);
 
 	pcmd = priv->pcmd_buf;
 
@@ -3202,8 +3202,8 @@ int mwl_fwcmd_set_slot_time(struct ieee80211_hw *hw, bool short_slot)
 	struct mwl_priv *priv = hw->priv;
 	struct hostcmd_cmd_802_11_slot_time *pcmd;
 
-	wiphy_debug(priv->hw->wiphy, "%s(): short_slot_time=%d\n",
-		    __func__, short_slot);
+	wiphy_dbg(priv->hw->wiphy, "%s(): short_slot_time=%d\n",
+		  __func__, short_slot);
 
 	pcmd = priv->pcmd_buf;
 
@@ -3296,8 +3296,8 @@ int mwl_fwcmd_get_txpwrlmt_cfg_data(struct ieee80211_hw *hw)
 		/* Leave room for the newline after the subband. */
 		if (subband_len + 1 <=
 		    SYSADPT_TXPWRLMT_CFG_BUF_SIZE - total_len) {
-			wiphy_debug(hw->wiphy, "Subband len = %zu\n",
-				    subband_len);
+			wiphy_dbg(hw->wiphy, "Subband len = %zu\n",
+				  subband_len);
 			memcpy(priv->txpwrlmt_data.buf + total_len,
 			       &pcmd->subband_id, subband_len);
 			total_len += subband_len;
